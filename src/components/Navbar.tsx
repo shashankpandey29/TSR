@@ -92,18 +92,12 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={onToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="px-3 py-2 rounded-md text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="p-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors flex items-center justify-center cursor-pointer"
             >
               {theme === 'dark' ? (
-                <>
-                  <Sun className="w-4 h-4 text-amber-400" />
-                  <span>Light</span>
-                </>
+                <Sun className="w-5 h-5 text-amber-400" />
               ) : (
-                <>
-                  <Moon className="w-4 h-4 text-slate-600" />
-                  <span>Dark</span>
-                </>
+                <Moon className="w-5 h-5 text-slate-600" />
               )}
             </button>
 
@@ -165,24 +159,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             ))}
           </div>
 
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              className="w-full py-2.5 px-3 rounded-md text-sm font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-2"
-            >
-              {theme === 'dark' ? (
-                <>
-                  <Sun className="w-4 h-4 text-amber-400" />
-                  <span>Switch to Light Mode</span>
-                </>
-              ) : (
-                <>
-                  <Moon className="w-4 h-4 text-slate-600" />
-                  <span>Switch to Dark Mode</span>
-                </>
-              )}
-            </button>
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
 
             <button
               onClick={() => handleNavClick('contact')}
