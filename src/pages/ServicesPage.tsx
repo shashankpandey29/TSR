@@ -76,14 +76,14 @@ export const ServicesPage: React.FC<ServicesPageProps> = ({
   return (
     <div className="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen font-sans transition-colors duration-200">
       <SEOHead
-        title={activeService ? `${activeService.title} | TechSR Solution` : 'Software Development & IT Services | TechSR Solution'}
+        title={activeService ? `${activeService.title} | TechSR Solution` : 'IT & Software Services | TechSR Solution'}
         description={
           activeService
-            ? activeService.fullDesc
-            : 'Comprehensive IT & software development services by TechSR Solution in Mumbai: custom software, website development, IT support, AI chatbot solutions, CRM/ERP software, and business process automation.'
+            ? activeService.shortDesc
+            : 'Custom enterprise software, website development, AI chatbots, CRM/ERP systems, process automation & 24/7 IT support by TechSR Solution in Mumbai.'
         }
-        keywords="software development services, website development company, IT support and maintenance, AI chatbot solutions, CRM ERP software development, business process automation Mumbai"
-        canonicalPath="/services"
+        keywords="TechSR Solution services, software development Mumbai, website development, IT support and maintenance, AI chatbot solutions, CRM ERP development, business process automation"
+        canonicalPath={activeService ? `/services/${activeService.id}` : '/services'}
         jsonLd={servicesJsonLd}
       />
 

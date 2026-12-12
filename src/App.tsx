@@ -13,9 +13,51 @@ import { PrivacyPolicyPage } from './pages/PrivacyPolicyPage';
 import { TermsConditionsPage } from './pages/TermsConditionsPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
+import { SERVICES_DATA } from './data/companyData';
+
+function parseRouteFromPathname(pathname: string): {
+  page: PageId;
+  serviceId: string | null;
+} {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean === '/' || clean === '/home') {
+    return { page: 'home', serviceId: null };
+  }
+  if (clean === '/about') return { page: 'about', serviceId: null };
+  if (clean === '/services') return { page: 'services', serviceId: null };
+  if (clean.startsWith('/services/')) {
+    const slug = clean.slice('/services/'.length);
+    const matched = SERVICES_DATA.find((s) => s.id === slug);
+    return {
+      page: matched ? 'services' : 'notfound',
+      serviceId: matched ? matched.id : null,
+    };
+  }
+  if (clean === '/industries') return { page: 'industries', serviceId: null };
+  if (clean === '/careers') return { page: 'careers', serviceId: null };
+  if (clean === '/contact') return { page: 'contact', serviceId: null };
+  if (clean === '/privacy') return { page: 'privacy', serviceId: null };
+  if (clean === '/terms') return { page: 'terms', serviceId: null };
+  return { page: 'notfound', serviceId: null };
+}
+
+function getPathForRoute(page: PageId, serviceId: string | null): string {
+  if (page === 'home') return '/';
+  if (page === 'services' && serviceId) return `/services/${serviceId}`;
+  if (page === 'notfound') return '/404';
+  return `/${page}`;
+}
+
 export default function App() {
-  const [currentPage, setCurrentPage] = useState<PageId>('home');
-  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const initialRoute =
+    typeof window !== 'undefined'
+      ? parseRouteFromPathname(window.location.pathname)
+      : { page: 'home' as PageId, serviceId: null };
+
+  const [currentPage, setCurrentPage] = useState<PageId>(initialRoute.page);
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(
+    initialRoute.serviceId
+  );
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('techsr-theme');
@@ -36,6 +78,16 @@ export default function App() {
     localStorage.setItem('techsr-theme', theme);
   }, [theme]);
 
+  useEffect(() => {
+    const handlePopState = () => {
+      const route = parseRouteFromPathname(window.location.pathname);
+      setCurrentPage(route.page);
+      setSelectedServiceId(route.serviceId);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   const handleToggleTheme = () => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
@@ -43,11 +95,19 @@ export default function App() {
   const handleSetCurrentPage = (page: PageId) => {
     setSelectedServiceId(null);
     setCurrentPage(page);
+    const nextPath = getPathForRoute(page, null);
+    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+      window.history.pushState(null, '', nextPath);
+    }
   };
 
   const handleSelectService = (serviceId: string | null) => {
     setSelectedServiceId(serviceId);
     setCurrentPage('services');
+    const nextPath = getPathForRoute('services', serviceId);
+    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+      window.history.pushState(null, '', nextPath);
+    }
   };
 
   useEffect(() => {

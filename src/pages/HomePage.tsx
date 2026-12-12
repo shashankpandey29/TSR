@@ -68,20 +68,28 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectServ
 
   const homeJsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'ITBusiness',
+    '@type': ['Organization', 'ProfessionalService'],
     'name': 'TechSR Solution',
-    'description': 'Enterprise Software Development & IT Services Company located in Goregaon East, Mumbai 400063, India.',
+    'alternateName': 'TechSR',
+    'description': 'Enterprise Software Development, AI Solutions & IT Services Company in Goregaon East, Mumbai 400063, India.',
+    'logo': 'https://techsrsolution.in/logo.png',
+    'image': 'https://techsrsolution.in/logo.png',
     'address': {
       '@type': 'PostalAddress',
       'streetAddress': '15th Floor, near The Hub Mall, Cama Industrial Estate, Goregaon East',
       'addressLocality': 'Mumbai',
       'postalCode': '400063',
       'addressRegion': 'Maharashtra',
-      'addressCountry': 'India'
+      'addressCountry': 'IN'
     },
     'url': 'https://techsrsolution.in/',
     'telephone': COMPANY_INFO.phone,
-    'email': COMPANY_INFO.primaryEmail
+    'email': COMPANY_INFO.primaryEmail,
+    'sameAs': [
+      'https://www.linkedin.com/company/techsr-solution',
+      'https://www.youtube.com/@techsrsolution',
+      'https://www.instagram.com/techsrsolution'
+    ]
   };
 
   const fadeUpVariant = {
@@ -100,9 +108,9 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectServ
   return (
     <div className="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen font-sans transition-colors duration-200">
       <SEOHead
-        title="Enterprise Software Development & IT Services Company in Mumbai"
-        description="TechSR Solution is a leading enterprise software development and IT services company based in Goregaon East, Mumbai 400063, India. Custom software, web apps, AI chatbots, and managed IT services."
-        keywords="software development company, IT services company, web development company, enterprise software development, AI solutions, IT support and maintenance, software development company in Mumbai, IT company in Goregaon East Mumbai, TechSR Solution"
+        title="TechSR Solution – Software, AI & IT Services in Mumbai"
+        description="TechSR Solution in Goregaon East, Mumbai delivers custom software, web development, AI chatbots, CRM/ERP systems & 24/7 IT support. Contact us today."
+        keywords="TechSR Solution, TechSR, software development company in Mumbai, IT company in Goregaon East Mumbai, custom enterprise software, AI chatbot solutions, IT support and maintenance"
         canonicalPath="/"
         jsonLd={homeJsonLd}
       />

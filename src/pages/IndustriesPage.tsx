@@ -41,8 +41,8 @@ export const IndustriesPage: React.FC<IndustriesPageProps> = ({ setCurrentPage }
     <div className="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 min-h-screen font-sans transition-colors duration-200">
       <SEOHead
         title="Industry Software Solutions | TechSR Solution"
-        description="Domain-specific software engineering by TechSR Solution: Banking & Finance, Healthcare, Education, Real Estate, and Retail solutions."
-        keywords="banking software development, healthcare software solutions, education LMS software, real estate property management software, retail e-commerce IT company Mumbai"
+        description="Domain-specific software engineering by TechSR Solution in Mumbai for Banking, Healthcare, Education, Real Estate, and Retail organizations."
+        keywords="TechSR Solution industries, banking software development, healthcare software solutions, education LMS software, real estate PropTech, retail IT Mumbai"
         canonicalPath="/industries"
         jsonLd={industriesJsonLd}
       />

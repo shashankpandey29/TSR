@@ -24,6 +24,7 @@ export const NotFoundPage: React.FC<NotFoundPageProps> = ({ setCurrentPage }) =>
         description="The requested page could not be found on the TechSR Solution website."
         keywords="404 page not found TechSR Solution"
         canonicalPath="/404"
+        noIndex
       />
 
       <div className="max-w-xl w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-8 sm:p-12 shadow-sm space-y-8 text-center relative overflow-hidden">
