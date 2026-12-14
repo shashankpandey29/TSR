@@ -1,5 +1,4 @@
-import express from 'express';
-import { createServer as createViteServer } from 'vite';
+import express, { type Request, type Response, type NextFunction } from 'express';
 import path from 'path';
 import fs from 'fs/promises';
 import { fileURLToPath } from 'url';
@@ -11,8 +10,23 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const PORT = Number(process.env.PORT) || 3000;
-const SUBMISSION_RECIPIENT = process.env.INQUIRY_RECIPIENT_EMAIL || 'pandeyshashank520@gmail.com';
+function resolvePort(): number {
+  const portFlagIdx = process.argv.indexOf('--port');
+  if (portFlagIdx !== -1 && process.argv[portFlagIdx + 1]) {
+    const cliPort = Number(process.argv[portFlagIdx + 1]);
+    if (Number.isInteger(cliPort) && cliPort > 0) {
+      return cliPort;
+    }
+  }
+  const envPort = Number(process.env.PORT);
+  if (Number.isInteger(envPort) && envPort > 0) {
+    return envPort;
+  }
+  return 3000;
+}
+
+const PORT = resolvePort();
+const SUBMISSION_RECIPIENT = (process.env.INQUIRY_RECIPIENT_EMAIL || 'pandeyshashank520@gmail.com').trim();
 const DATA_DIR = path.resolve(__dirname, '.data');
 const SUBMISSIONS_FILE = path.join(DATA_DIR, 'submissions.jsonl');
 
@@ -72,25 +86,22 @@ async function persistSubmissionLocally(
       data: Object.fromEntries(fields),
     };
     await fs.appendFile(SUBMISSIONS_FILE, `${JSON.stringify(record)}\n`, 'utf8');
-  } catch {
-    // Non-fatal fallback storage safeguard
+  } catch (err) {
+    console.error('Submission archive error:', err instanceof Error ? err.message : 'unknown');
   }
 }
 
-async function deliverSubmission(
-  req: express.Request,
+async function sendViaTransports(
+  originHeader: string,
   options: {
     subject: string;
     replyTo: string;
-    fields: Array<[string, string]>;
+    text: string;
+    html: string;
     formSubmitPayload: Record<string, string>;
   }
 ): Promise<void> {
-  const { subject, replyTo, fields, formSubmitPayload } = options;
-  const { text, html } = buildEmailBodies(subject, fields);
-
-  // Always archive submission privately on server
-  await persistSubmissionLocally(subject, fields);
+  const { subject, replyTo, text, html, formSubmitPayload } = options;
 
   // 1. Direct Gmail / SMTP delivery via Nodemailer when GMAIL_APP_PASSWORD or SMTP_PASS is set
   const smtpPass = (process.env.GMAIL_APP_PASSWORD || process.env.SMTP_PASS || '').replace(/\s+/g, '');
@@ -108,9 +119,9 @@ async function deliverSubmission(
           user: smtpUser,
           pass: smtpPass,
         },
-        connectionTimeout: 8000,
-        greetingTimeout: 8000,
-        socketTimeout: 10000,
+        connectionTimeout: 4500,
+        greetingTimeout: 4500,
+        socketTimeout: 6000,
       });
 
       await transporter.sendMail({
@@ -122,8 +133,8 @@ async function deliverSubmission(
         html,
       });
       return;
-    } catch {
-      // Fall through to next transport if SMTP fails
+    } catch (err) {
+      console.error('SMTP delivery fallback triggered:', err instanceof Error ? err.message : 'unknown');
     }
   }
 
@@ -145,22 +156,17 @@ async function deliverSubmission(
           text,
           html,
         }),
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(5000),
       });
       if (res.ok) {
         return;
       }
-    } catch {
-      // Fall through to FormSubmit relay
+    } catch (err) {
+      console.error('Resend delivery fallback triggered:', err instanceof Error ? err.message : 'unknown');
     }
   }
 
   // 3. FormSubmit fallback relay (best-effort)
-  const originHeader =
-    (typeof req.headers.origin === 'string' && req.headers.origin) ||
-    process.env.APP_URL ||
-    'https://techsrsolution.in';
-
   try {
     await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(SUBMISSION_RECIPIENT)}`, {
       method: 'POST',
@@ -176,155 +182,238 @@ async function deliverSubmission(
         _template: 'table',
         _captcha: 'false',
       }),
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(4500),
     });
   } catch {
     // Best-effort external relay; submission is already persisted server-side
   }
 }
 
+async function deliverSubmission(
+  req: Request,
+  options: {
+    subject: string;
+    replyTo: string;
+    fields: Array<[string, string]>;
+    formSubmitPayload: Record<string, string>;
+  }
+): Promise<void> {
+  const { subject, replyTo, fields, formSubmitPayload } = options;
+  const { text, html } = buildEmailBodies(subject, fields);
+
+  // Always archive submission privately on server first
+  await persistSubmissionLocally(subject, fields);
+
+  const originHeader =
+    (typeof req.headers.origin === 'string' && req.headers.origin) ||
+    process.env.APP_URL ||
+    'https://techsrsolution.in';
+
+  // Wait up to 4.5s for delivery to finish inline; if slower, keep running without timing out the HTTP request
+  const deliveryPromise = sendViaTransports(originHeader, {
+    subject,
+    replyTo,
+    text,
+    html,
+    formSubmitPayload,
+  }).catch(() => undefined);
+
+  await Promise.race([
+    deliveryPromise,
+    new Promise<void>((resolve) => setTimeout(resolve, 4500)),
+  ]);
+}
+
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 
-  app.post('/api/inquiries', async (req, res) => {
-    const { fullName, corporateEmail, phone, organization, serviceRequested, budgetRange, message } = req.body || {};
-
-    if (!fullName || typeof fullName !== 'string' || !fullName.trim()) {
-      res.status(400).json({ ok: false, error: 'Please provide your name.' });
-      return;
-    }
-    if (!corporateEmail || typeof corporateEmail !== 'string' || !corporateEmail.includes('@')) {
-      res.status(400).json({ ok: false, error: 'Please provide a valid email address.' });
-      return;
-    }
-    if (!message || typeof message !== 'string' || !message.trim()) {
-      res.status(400).json({ ok: false, error: 'Please describe what you need.' });
-      return;
-    }
-
-    const cleanName = fullName.trim();
-    const cleanEmail = corporateEmail.trim();
-    const cleanPhone = typeof phone === 'string' && phone.trim() ? phone.trim() : 'Not provided';
-    const cleanCompany = typeof organization === 'string' && organization.trim() ? organization.trim() : 'Not provided';
-    const cleanService = typeof serviceRequested === 'string' && serviceRequested.trim() ? serviceRequested.trim() : 'General Inquiry';
-    const cleanBudget = typeof budgetRange === 'string' && budgetRange.trim() ? budgetRange.trim() : 'Not specified';
-    const cleanMessage = message.trim();
-
-    await deliverSubmission(req, {
-      subject: `New Inquiry from ${cleanName} - TechSR Solution`,
-      replyTo: cleanEmail,
-      fields: [
-        ['Form', 'Contact & Project Inquiry'],
-        ['Name', cleanName],
-        ['Work Email', cleanEmail],
-        ['Company', cleanCompany],
-        ['Phone', cleanPhone],
-        ['Message', cleanMessage],
-      ],
-      formSubmitPayload: {
-        formType: 'Contact & Project Inquiry',
-        name: cleanName,
-        email: cleanEmail,
-        company: cleanCompany,
-        phone: cleanPhone,
-        service: cleanService,
-        budget: cleanBudget,
-        message: cleanMessage,
-      },
-    });
-
-    res.status(200).json({
-      ok: true,
-      message: 'Your inquiry has been received. Our team will get back to you shortly.',
-    });
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.status(200).json({ ok: true });
   });
 
-  app.post('/api/careers', async (req, res) => {
-    const { fullName, email, phone, position, experience, resumeFileName, coverLetter } = req.body || {};
+  app.post('/api/inquiries', async (req: Request, res: Response) => {
+    try {
+      const { fullName, corporateEmail, phone, organization, serviceRequested, budgetRange, message } = req.body || {};
 
-    if (!fullName || typeof fullName !== 'string' || !fullName.trim()) {
-      res.status(400).json({ ok: false, error: 'Please provide your full name.' });
-      return;
+      if (!fullName || typeof fullName !== 'string' || !fullName.trim()) {
+        res.status(400).json({ ok: false, error: 'Please provide your name.' });
+        return;
+      }
+      if (!corporateEmail || typeof corporateEmail !== 'string' || !corporateEmail.includes('@')) {
+        res.status(400).json({ ok: false, error: 'Please provide a valid email address.' });
+        return;
+      }
+      if (!message || typeof message !== 'string' || !message.trim()) {
+        res.status(400).json({ ok: false, error: 'Please describe what you need.' });
+        return;
+      }
+
+      const cleanName = fullName.trim();
+      const cleanEmail = corporateEmail.trim();
+      const cleanPhone = typeof phone === 'string' && phone.trim() ? phone.trim() : 'Not provided';
+      const cleanCompany = typeof organization === 'string' && organization.trim() ? organization.trim() : 'Not provided';
+      const cleanService = typeof serviceRequested === 'string' && serviceRequested.trim() ? serviceRequested.trim() : 'General Inquiry';
+      const cleanBudget = typeof budgetRange === 'string' && budgetRange.trim() ? budgetRange.trim() : 'Not specified';
+      const cleanMessage = message.trim();
+
+      await deliverSubmission(req, {
+        subject: `New Inquiry from ${cleanName} - TechSR Solution`,
+        replyTo: cleanEmail,
+        fields: [
+          ['Form', 'Contact & Project Inquiry'],
+          ['Name', cleanName],
+          ['Work Email', cleanEmail],
+          ['Company', cleanCompany],
+          ['Phone', cleanPhone],
+          ['Message', cleanMessage],
+        ],
+        formSubmitPayload: {
+          formType: 'Contact & Project Inquiry',
+          name: cleanName,
+          email: cleanEmail,
+          company: cleanCompany,
+          phone: cleanPhone,
+          service: cleanService,
+          budget: cleanBudget,
+          message: cleanMessage,
+        },
+      });
+
+      res.status(200).json({
+        ok: true,
+        message: 'Your inquiry has been received. Our team will get back to you shortly.',
+      });
+    } catch (err) {
+      console.error('Inquiry submission error:', err instanceof Error ? err.message : 'unknown');
+      res.status(500).json({
+        ok: false,
+        error: 'Unable to submit your inquiry right now. Please try again.',
+      });
     }
-    if (!email || typeof email !== 'string' || !email.includes('@')) {
-      res.status(400).json({ ok: false, error: 'Please provide a valid email address.' });
-      return;
-    }
-    if (!position || typeof position !== 'string' || !position.trim()) {
-      res.status(400).json({ ok: false, error: 'Please select a position.' });
-      return;
-    }
-
-    const cleanName = fullName.trim();
-    const cleanEmail = email.trim();
-    const cleanPhone = typeof phone === 'string' && phone.trim() ? phone.trim() : 'Not provided';
-    const cleanPosition = position.trim();
-    const cleanExp = typeof experience === 'string' && experience.trim() ? experience.trim() : 'Not specified';
-    const cleanResume = typeof resumeFileName === 'string' && resumeFileName.trim() ? resumeFileName.trim() : 'No file attached';
-    const cleanCover = typeof coverLetter === 'string' && coverLetter.trim() ? coverLetter.trim() : 'Not provided';
-
-    await deliverSubmission(req, {
-      subject: `Career Application: ${cleanPosition} from ${cleanName} - TechSR Solution`,
-      replyTo: cleanEmail,
-      fields: [
-        ['Form', 'Career Application'],
-        ['Position', cleanPosition],
-        ['Experience', cleanExp],
-        ['Candidate Name', cleanName],
-        ['Email', cleanEmail],
-        ['Phone', cleanPhone],
-        ['Resume File', cleanResume],
-        ['Cover Letter / Profile', cleanCover],
-      ],
-      formSubmitPayload: {
-        formType: 'Career Application',
-        name: cleanName,
-        email: cleanEmail,
-        phone: cleanPhone,
-        position: cleanPosition,
-        experience: cleanExp,
-        resumeFile: cleanResume,
-        coverLetter: cleanCover,
-      },
-    });
-
-    res.status(200).json({
-      ok: true,
-      message: 'Your application has been received.',
-    });
   });
 
-  app.post('/api/subscribe', async (req, res) => {
-    const { email } = req.body || {};
+  app.post('/api/careers', async (req: Request, res: Response) => {
+    try {
+      const { fullName, email, phone, position, experience, resumeFileName, coverLetter } = req.body || {};
 
-    if (!email || typeof email !== 'string' || !email.includes('@')) {
-      res.status(400).json({ ok: false, error: 'Please enter a valid email address.' });
+      if (!fullName || typeof fullName !== 'string' || !fullName.trim()) {
+        res.status(400).json({ ok: false, error: 'Please provide your full name.' });
+        return;
+      }
+      if (!email || typeof email !== 'string' || !email.includes('@')) {
+        res.status(400).json({ ok: false, error: 'Please provide a valid email address.' });
+        return;
+      }
+      if (!position || typeof position !== 'string' || !position.trim()) {
+        res.status(400).json({ ok: false, error: 'Please select a position.' });
+        return;
+      }
+
+      const cleanName = fullName.trim();
+      const cleanEmail = email.trim();
+      const cleanPhone = typeof phone === 'string' && phone.trim() ? phone.trim() : 'Not provided';
+      const cleanPosition = position.trim();
+      const cleanExp = typeof experience === 'string' && experience.trim() ? experience.trim() : 'Not specified';
+      const cleanResume = typeof resumeFileName === 'string' && resumeFileName.trim() ? resumeFileName.trim() : 'No file attached';
+      const cleanCover = typeof coverLetter === 'string' && coverLetter.trim() ? coverLetter.trim() : 'Not provided';
+
+      await deliverSubmission(req, {
+        subject: `Career Application: ${cleanPosition} from ${cleanName} - TechSR Solution`,
+        replyTo: cleanEmail,
+        fields: [
+          ['Form', 'Career Application'],
+          ['Position', cleanPosition],
+          ['Experience', cleanExp],
+          ['Candidate Name', cleanName],
+          ['Email', cleanEmail],
+          ['Phone', cleanPhone],
+          ['Resume File', cleanResume],
+          ['Cover Letter / Profile', cleanCover],
+        ],
+        formSubmitPayload: {
+          formType: 'Career Application',
+          name: cleanName,
+          email: cleanEmail,
+          phone: cleanPhone,
+          position: cleanPosition,
+          experience: cleanExp,
+          resumeFile: cleanResume,
+          coverLetter: cleanCover,
+        },
+      });
+
+      res.status(200).json({
+        ok: true,
+        message: 'Your application has been received.',
+      });
+    } catch (err) {
+      console.error('Career application error:', err instanceof Error ? err.message : 'unknown');
+      res.status(500).json({
+        ok: false,
+        error: 'Unable to submit your application right now. Please try again.',
+      });
+    }
+  });
+
+  app.post('/api/subscribe', async (req: Request, res: Response) => {
+    try {
+      const { email } = req.body || {};
+
+      if (!email || typeof email !== 'string' || !email.includes('@')) {
+        res.status(400).json({ ok: false, error: 'Please enter a valid email address.' });
+        return;
+      }
+
+      const cleanEmail = email.trim();
+
+      await deliverSubmission(req, {
+        subject: `New Tech Insights Subscription: ${cleanEmail} - TechSR Solution`,
+        replyTo: cleanEmail,
+        fields: [
+          ['Form', 'Newsletter Subscription'],
+          ['Subscriber Email', cleanEmail],
+        ],
+        formSubmitPayload: {
+          formType: 'Newsletter Subscription',
+          email: cleanEmail,
+        },
+      });
+
+      res.status(200).json({
+        ok: true,
+        message: 'Subscription confirmed. Thank you!',
+      });
+    } catch (err) {
+      console.error('Subscribe error:', err instanceof Error ? err.message : 'unknown');
+      res.status(500).json({
+        ok: false,
+        error: 'Unable to subscribe right now. Please try again.',
+      });
+    }
+  });
+
+  // Always return JSON for unmatched API routes
+  app.all('/api/*', (_req: Request, res: Response) => {
+    res.status(404).json({ ok: false, error: 'API endpoint not found.' });
+  });
+
+  // JSON error handler for malformed request bodies or unexpected middleware errors
+  app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+    if (req.path.startsWith('/api/')) {
+      const status = typeof err?.status === 'number' ? err.status : 400;
+      res.status(status).json({
+        ok: false,
+        error: 'Invalid request payload. Please check your input and try again.',
+      });
       return;
     }
-
-    const cleanEmail = email.trim();
-
-    await deliverSubmission(req, {
-      subject: `New Tech Insights Subscription: ${cleanEmail} - TechSR Solution`,
-      replyTo: cleanEmail,
-      fields: [
-        ['Form', 'Newsletter Subscription'],
-        ['Subscriber Email', cleanEmail],
-      ],
-      formSubmitPayload: {
-        formType: 'Newsletter Subscription',
-        email: cleanEmail,
-      },
-    });
-
-    res.status(200).json({
-      ok: true,
-      message: 'Subscription confirmed. Thank you!',
-    });
+    next(err);
   });
 
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -333,7 +422,7 @@ async function startServer() {
   } else {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
+    app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }

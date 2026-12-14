@@ -78,40 +78,70 @@ export const CareersPage: React.FC<CareersPageProps> = ({ setCurrentPage }) => {
         resumeFileName = selectedResumeFile.name;
       }
 
-      const response = await fetch('/api/careers', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName: applicantName.trim(),
-          email: applicantEmail.trim(),
-          phone: applicantPhone.trim(),
-          position: activeJobModal.title,
-          experience: activeJobModal.experience,
-          resumeFileName: resumeFileName || '',
-          coverLetter: applicantCover.trim(),
-        }),
-      });
+      const payload = {
+        fullName: applicantName.trim(),
+        email: applicantEmail.trim(),
+        phone: applicantPhone.trim(),
+        position: activeJobModal.title,
+        experience: activeJobModal.experience,
+        resumeFileName: resumeFileName || '',
+        coverLetter: applicantCover.trim(),
+      };
 
-      if (!response.ok) {
-        const data = await response.json().catch(() => null);
+      let response: Response | null = null;
+      let lastError: Error | null = null;
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          response = await fetch('/api/careers', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify(payload),
+          });
+
+          if (response.ok || (response.status >= 400 && response.status < 500 && response.status !== 404 && response.status !== 405)) {
+            break;
+          }
+        } catch (err: any) {
+          lastError = err instanceof Error ? err : new Error('Network error');
+        }
+
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 700));
+        }
+      }
+
+      if (!response) {
+        throw lastError || new Error('Unable to submit your application right now. Please try again.');
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      const data = contentType.includes('application/json')
+        ? await response.json().catch(() => null)
+        : null;
+
+      if (!response.ok || !data?.ok) {
         throw new Error(data?.error || 'Unable to submit your application right now. Please try again.');
       }
 
       addStoredApplication({
-        full_name: applicantName.trim(),
-        email: applicantEmail.trim(),
-        phone: applicantPhone.trim() || null,
-        position: activeJobModal.title,
-        experience: activeJobModal.experience,
+        full_name: payload.fullName,
+        email: payload.email,
+        phone: payload.phone || null,
+        position: payload.position,
+        experience: payload.experience,
         resume_path: resumeFileName,
-        cover_letter: applicantCover.trim() || null,
+        cover_letter: payload.coverLetter || null,
       });
 
       setSubmitted(true);
       setLoading(false);
     } catch (err: any) {
       console.error('Application submit error:', err);
-      setErrorMessage(err?.message || 'An unexpected error occurred during submission.');
+      setErrorMessage(err?.message || 'Unable to submit your application right now. Please try again.');
       setLoading(false);
     }
   };

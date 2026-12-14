@@ -44,41 +44,77 @@ export const ContactPage: React.FC<ContactPageProps> = ({ setCurrentPage }) => {
 
     setLoading(true);
 
-    try {
-      const response = await fetch('/api/inquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          fullName: formData.fullName.trim(),
-          corporateEmail: formData.corporateEmail.trim(),
-          phone: formData.phone.trim(),
-          organization: formData.organization.trim(),
-          serviceRequested: 'General Inquiry',
-          budgetRange: 'Not specified',
-          message: formData.message.trim(),
-        }),
-      });
+    const payload = {
+      fullName: formData.fullName.trim(),
+      corporateEmail: formData.corporateEmail.trim(),
+      phone: formData.phone.trim(),
+      organization: formData.organization.trim(),
+      serviceRequested: 'General Inquiry',
+      budgetRange: 'Not specified',
+      message: formData.message.trim(),
+    };
 
-      if (!response.ok) {
-        const data = await response.json().catch(() => null);
-        throw new Error(data?.error || 'Unable to submit your inquiry right now. Please try again.');
+    try {
+      let response: Response | null = null;
+      let lastError: Error | null = null;
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          response = await fetch('/api/inquiries', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json',
+            },
+            body: JSON.stringify(payload),
+          });
+
+          if (response.ok || (response.status >= 400 && response.status < 500 && response.status !== 404 && response.status !== 405)) {
+            break;
+          }
+        } catch (err: any) {
+          lastError = err instanceof Error ? err : new Error('Network error');
+        }
+
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 700));
+        }
+      }
+
+      if (!response) {
+        throw lastError || new Error(`Unable to submit right now. Please try again or email ${COMPANY_INFO.primaryEmail}.`);
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      const data = contentType.includes('application/json')
+        ? await response.json().catch(() => null)
+        : null;
+
+      if (!response.ok || !data?.ok) {
+        throw new Error(
+          data?.error ||
+            `Unable to submit your inquiry right now. Please try again or email ${COMPANY_INFO.primaryEmail}.`
+        );
       }
 
       addStoredInquiry({
-        full_name: formData.fullName.trim(),
-        corporate_email: formData.corporateEmail.trim(),
-        phone: formData.phone.trim() || null,
-        organization: formData.organization.trim() || null,
+        full_name: payload.fullName,
+        corporate_email: payload.corporateEmail,
+        phone: payload.phone || null,
+        organization: payload.organization || null,
         service_requested: 'General Inquiry',
         budget_range: null,
-        message: formData.message.trim(),
+        message: payload.message,
       });
 
-      setSubmittedName(formData.fullName.trim());
+      setSubmittedName(payload.fullName);
       setSubmitted(true);
       setLoading(false);
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Unable to send your inquiry right now. Please try again.');
+      setErrorMessage(
+        err?.message ||
+          `Unable to send your inquiry right now. Please try again or email ${COMPANY_INFO.primaryEmail}.`
+      );
       setLoading(false);
     }
   };
