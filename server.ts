@@ -225,9 +225,17 @@ async function deliverSubmission(
 }
 
 async function startServer() {
+  process.on('unhandledRejection', (reason) => {
+    console.error('Unhandled promise rejection:', reason instanceof Error ? reason.message : String(reason));
+  });
+  process.on('uncaughtException', (err) => {
+    console.error('Uncaught exception:', err instanceof Error ? err.message : String(err));
+  });
+
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.status(200).json({ ok: true });

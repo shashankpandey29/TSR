@@ -19,6 +19,21 @@ interface ContactPageProps {
   setCurrentPage: (page: PageId) => void;
 }
 
+function extractErrorMessage(data: any, fallback: string): string {
+  if (!data || typeof data !== 'object') return fallback;
+  if (typeof data.error === 'string' && data.error.trim()) return data.error.trim();
+  if (data.error && typeof data.error === 'object') {
+    if (typeof data.error.message === 'string' && data.error.message.trim()) {
+      return data.error.message.trim();
+    }
+    if (typeof data.error.error === 'string' && data.error.error.trim()) {
+      return data.error.error.trim();
+    }
+  }
+  if (typeof data.message === 'string' && data.message.trim()) return data.message.trim();
+  return fallback;
+}
+
 export const ContactPage: React.FC<ContactPageProps> = ({ setCurrentPage }) => {
   const [formData, setFormData] = useState({
     fullName: '',
@@ -32,6 +47,8 @@ export const ContactPage: React.FC<ContactPageProps> = ({ setCurrentPage }) => {
   const [submittedName, setSubmittedName] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const fallbackErrorText = `Unable to submit your inquiry right now. Please try again or email ${COMPANY_INFO.primaryEmail}.`;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -62,6 +79,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ setCurrentPage }) => {
         try {
           response = await fetch('/api/inquiries', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
               'Content-Type': 'application/json',
               Accept: 'application/json',
@@ -73,7 +91,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ setCurrentPage }) => {
             break;
           }
         } catch (err: any) {
-          lastError = err instanceof Error ? err : new Error('Network error');
+          lastError = err instanceof Error ? err : new Error(fallbackErrorText);
         }
 
         if (attempt === 0) {
@@ -82,7 +100,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ setCurrentPage }) => {
       }
 
       if (!response) {
-        throw lastError || new Error(`Unable to submit right now. Please try again or email ${COMPANY_INFO.primaryEmail}.`);
+        throw lastError || new Error(fallbackErrorText);
       }
 
       const contentType = response.headers.get('content-type') || '';
@@ -91,10 +109,7 @@ export const ContactPage: React.FC<ContactPageProps> = ({ setCurrentPage }) => {
         : null;
 
       if (!response.ok || !data?.ok) {
-        throw new Error(
-          data?.error ||
-            `Unable to submit your inquiry right now. Please try again or email ${COMPANY_INFO.primaryEmail}.`
-        );
+        throw new Error(extractErrorMessage(data, fallbackErrorText));
       }
 
       addStoredInquiry({
@@ -111,10 +126,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({ setCurrentPage }) => {
       setSubmitted(true);
       setLoading(false);
     } catch (err: any) {
-      setErrorMessage(
-        err?.message ||
-          `Unable to send your inquiry right now. Please try again or email ${COMPANY_INFO.primaryEmail}.`
-      );
+      const msg =
+        err && typeof err.message === 'string' && err.message.trim() && err.message !== '[object Object]'
+          ? err.message
+          : fallbackErrorText;
+      setErrorMessage(msg);
       setLoading(false);
     }
   };

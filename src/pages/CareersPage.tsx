@@ -22,6 +22,18 @@ interface CareersPageProps {
   setCurrentPage: (page: PageId) => void;
 }
 
+function extractCareerErrorMessage(data: any, fallback: string): string {
+  if (!data || typeof data !== 'object') return fallback;
+  if (typeof data.error === 'string' && data.error.trim()) return data.error.trim();
+  if (data.error && typeof data.error === 'object') {
+    if (typeof data.error.message === 'string' && data.error.message.trim()) {
+      return data.error.message.trim();
+    }
+  }
+  if (typeof data.message === 'string' && data.message.trim()) return data.message.trim();
+  return fallback;
+}
+
 export const CareersPage: React.FC<CareersPageProps> = ({ setCurrentPage }) => {
   const [selectedDept, setSelectedDept] = useState<string>('All');
   const [activeJobModal, setActiveJobModal] = useState<CareerPosition | null>(null);
@@ -53,6 +65,7 @@ export const CareersPage: React.FC<CareersPageProps> = ({ setCurrentPage }) => {
     }
 
     setLoading(true);
+    const fallbackError = 'Unable to submit your application right now. Please try again.';
 
     try {
       let resumeFileName: string | null = null;
@@ -95,6 +108,7 @@ export const CareersPage: React.FC<CareersPageProps> = ({ setCurrentPage }) => {
         try {
           response = await fetch('/api/careers', {
             method: 'POST',
+            credentials: 'same-origin',
             headers: {
               'Content-Type': 'application/json',
               Accept: 'application/json',
@@ -106,7 +120,7 @@ export const CareersPage: React.FC<CareersPageProps> = ({ setCurrentPage }) => {
             break;
           }
         } catch (err: any) {
-          lastError = err instanceof Error ? err : new Error('Network error');
+          lastError = err instanceof Error ? err : new Error(fallbackError);
         }
 
         if (attempt === 0) {
@@ -115,7 +129,7 @@ export const CareersPage: React.FC<CareersPageProps> = ({ setCurrentPage }) => {
       }
 
       if (!response) {
-        throw lastError || new Error('Unable to submit your application right now. Please try again.');
+        throw lastError || new Error(fallbackError);
       }
 
       const contentType = response.headers.get('content-type') || '';
@@ -124,7 +138,7 @@ export const CareersPage: React.FC<CareersPageProps> = ({ setCurrentPage }) => {
         : null;
 
       if (!response.ok || !data?.ok) {
-        throw new Error(data?.error || 'Unable to submit your application right now. Please try again.');
+        throw new Error(extractCareerErrorMessage(data, fallbackError));
       }
 
       addStoredApplication({
@@ -141,7 +155,11 @@ export const CareersPage: React.FC<CareersPageProps> = ({ setCurrentPage }) => {
       setLoading(false);
     } catch (err: any) {
       console.error('Application submit error:', err);
-      setErrorMessage(err?.message || 'Unable to submit your application right now. Please try again.');
+      const msg =
+        err && typeof err.message === 'string' && err.message.trim() && err.message !== '[object Object]'
+          ? err.message
+          : fallbackError;
+      setErrorMessage(msg);
       setLoading(false);
     }
   };
