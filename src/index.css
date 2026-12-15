@@ -1,2 +1,28 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
+
+@keyframes clients-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-clients-marquee {
+  display: flex;
+  width: max-content;
+  animation: clients-marquee 38s linear infinite;
+  will-change: transform;
+}
+
+.clients-marquee-wrapper:hover .animate-clients-marquee {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-clients-marquee {
+    animation: none;
+  }
+}

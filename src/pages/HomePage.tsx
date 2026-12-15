@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { PageId } from '../types';
-import { COMPANY_INFO, SERVICES_DATA, INDUSTRIES_DATA } from '../data/companyData';
+import { COMPANY_INFO, SERVICES_DATA } from '../data/companyData';
 import { SEOHead } from '../components/SEOHead';
 import { TrustedClientsSection } from '../components/TrustedClientsSection';
+import { IndustriesShowcaseSection } from '../components/IndustriesShowcaseSection';
 import {
   ArrowRight,
   ShieldCheck,
@@ -15,7 +16,6 @@ import {
   CheckCircle2,
   Lock,
   Building2,
-  ChevronRight,
   Terminal,
   Server,
   Workflow,
@@ -26,11 +26,14 @@ import {
   Users,
   Award,
   Zap,
+  Laptop,
+  TrendingUp,
 } from 'lucide-react';
 
 interface HomePageProps {
   setCurrentPage: (page: PageId) => void;
   onSelectService?: (serviceId: string) => void;
+  onSelectIndustry?: (industryId: string) => void;
 }
 
 const ROTATING_SECTORS = ['HealthCare', 'Manufacturing', 'Logistics', 'BFSI'];
@@ -63,7 +66,11 @@ const RotatingSectorWord: React.FC<{ shouldReduceMotion: boolean | null }> = ({ 
   );
 };
 
-export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectService }) => {
+export const HomePage: React.FC<HomePageProps> = ({
+  setCurrentPage,
+  onSelectService,
+  onSelectIndustry,
+}) => {
   const shouldReduceMotion = useReducedMotion();
 
   const homeJsonLd = {
@@ -253,20 +260,20 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectServ
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-50px' }}
           transition={{ duration: shouldReduceMotion ? 0.1 : 0.5 }}
-          className="text-center space-y-3 mb-12"
+          className="text-center space-y-3 mb-14"
         >
-          <span className="text-xs font-bold text-blue-700 dark:text-blue-300 uppercase tracking-widest bg-blue-50 dark:bg-blue-950/60 px-3 py-1 rounded border border-blue-200 dark:border-blue-800">
+          <p className="text-xs font-semibold text-blue-700 dark:text-blue-400 uppercase tracking-widest">
             Enterprise Services Scope
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white font-serif">
-            Core IT & Software Services
+          </p>
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white font-['Outfit',sans-serif] tracking-tight">
+            Services
           </h2>
           <p className="text-slate-600 dark:text-slate-300 max-w-2xl mx-auto text-sm sm:text-base">
             End-to-end IT services, custom software engineering, and digital solutions designed for operational reliability and corporate performance.
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7">
           {SERVICES_DATA.map((service, idx) => (
             <motion.div
               key={service.id}
@@ -275,49 +282,33 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectServ
               viewport={{ once: true, margin: '-50px' }}
               transition={{
                 duration: shouldReduceMotion ? 0.1 : 0.45,
-                delay: shouldReduceMotion ? 0 : (idx % 3) * 0.1,
+                delay: shouldReduceMotion ? 0 : (idx % 3) * 0.08,
               }}
               onClick={() => (onSelectService ? onSelectService(service.id) : setCurrentPage('services'))}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between group cursor-pointer"
+              className="bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-8 sm:p-9 shadow-[0_2px_20px_-6px_rgba(15,23,42,0.06)] hover:shadow-[0_12px_32px_-8px_rgba(15,23,42,0.1)] dark:shadow-none dark:hover:border-slate-700 hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between group cursor-pointer"
             >
               <div>
-                <div className="h-44 overflow-hidden relative">
-                  <img
-                    src={service.imageUrl}
-                    alt={`${service.title} by TechSR Solution`}
-                    referrerPolicy="no-referrer"
-                    loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  />
-                  <div className="absolute top-3 left-3 bg-blue-900 text-white p-2 rounded-md shadow">
-                    {service.id === 'software-development' && <Code2 className="w-5 h-5" />}
-                    {service.id === 'website-development' && <Globe className="w-5 h-5" />}
-                    {service.id === 'it-support-maintenance' && <ShieldCheck className="w-5 h-5" />}
-                    {service.id === 'ai-chatbot-solutions' && <Bot className="w-5 h-5" />}
-                    {service.id === 'crm-erp-solutions' && <Layers className="w-5 h-5" />}
-                    {service.id === 'business-process-automation' && <Workflow className="w-5 h-5" />}
-                  </div>
+                <div className="w-14 h-14 rounded-full bg-slate-50 dark:bg-slate-800 flex items-center justify-center mb-6 text-slate-900 dark:text-slate-100 group-hover:bg-blue-50 dark:group-hover:bg-blue-950/60 group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors">
+                  {service.id === 'software-development' && <Laptop className="w-6 h-6 stroke-[1.75]" />}
+                  {service.id === 'website-development' && <Globe className="w-6 h-6 stroke-[1.75]" />}
+                  {service.id === 'it-support-maintenance' && <ShieldCheck className="w-6 h-6 stroke-[1.75]" />}
+                  {service.id === 'ai-chatbot-solutions' && <Bot className="w-6 h-6 stroke-[1.75]" />}
+                  {service.id === 'crm-erp-solutions' && <TrendingUp className="w-6 h-6 stroke-[1.75]" />}
+                  {service.id === 'business-process-automation' && <Workflow className="w-6 h-6 stroke-[1.75]" />}
                 </div>
 
-                <div className="p-6 space-y-3">
-                  <h3 className="text-xl font-bold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors font-serif">
-                    {service.title}
-                  </h3>
-                  <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">{service.shortDesc}</p>
+                <h3 className="text-xl font-semibold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors font-['Outfit',sans-serif] tracking-tight mb-3">
+                  {service.title}
+                </h3>
 
-                  <ul className="space-y-1.5 pt-2 text-xs text-slate-700 dark:text-slate-300">
-                    {service.keyFeatures.slice(0, 3).map((feat, fIdx) => (
-                      <li key={fIdx} className="flex items-start space-x-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0 mt-1.5"></span>
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed mb-8">
+                  {service.shortDesc}
+                </p>
               </div>
 
-              <div className="px-6 pb-6 pt-2">
+              <div>
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     if (onSelectService) {
@@ -326,10 +317,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectServ
                       setCurrentPage('services');
                     }
                   }}
-                  className="w-full py-2.5 px-4 rounded bg-slate-100 dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-blue-700 dark:text-blue-300 font-semibold text-xs transition-colors flex items-center justify-center space-x-1.5 border border-slate-200 dark:border-slate-700 cursor-pointer"
+                  className="inline-flex items-center gap-2 text-xs font-bold tracking-wider uppercase text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>Learn More About {service.title}</span>
-                  <ChevronRight className="w-4 h-4" />
+                  <span>READ MORE</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                 </button>
               </div>
             </motion.div>
@@ -338,74 +329,10 @@ export const HomePage: React.FC<HomePageProps> = ({ setCurrentPage, onSelectServ
       </section>
 
       {/* Industries Capability Section */}
-      <section className="py-16 bg-slate-100 dark:bg-slate-900/60 border-y border-slate-200 dark:border-slate-800 transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-50px' }}
-            transition={{ duration: shouldReduceMotion ? 0.1 : 0.5 }}
-            className="flex flex-col md:flex-row items-start md:items-end justify-between mb-10 gap-4"
-          >
-            <div>
-              <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-widest bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 rounded border border-emerald-200 dark:border-emerald-800">
-                Industry Vertical Solutions
-              </span>
-              <h2 className="text-3xl font-extrabold text-slate-900 dark:text-white font-serif mt-2">
-                Specialized Sector Software Engineering
-              </h2>
-            </div>
-            <button
-              onClick={() => setCurrentPage('industries')}
-              className="text-sm font-semibold text-blue-700 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 flex items-center space-x-1 cursor-pointer"
-            >
-              <span>View All Supported Industries</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </motion.div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-            {INDUSTRIES_DATA.map((ind, idx) => (
-              <motion.div
-                key={ind.id}
-                initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: '-50px' }}
-                transition={{
-                  duration: shouldReduceMotion ? 0.1 : 0.4,
-                  delay: shouldReduceMotion ? 0 : idx * 0.08,
-                }}
-                onClick={() => setCurrentPage('industries')}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden shadow-sm hover:shadow-md transition-all duration-300 cursor-pointer group flex flex-col justify-between hover:-translate-y-0.5"
-              >
-                <div>
-                  <div className="h-32 overflow-hidden relative">
-                    <img
-                      src={ind.imageUrl}
-                      alt={`${ind.name} IT solutions by TechSR Solution`}
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                  </div>
-                  <div className="p-4 space-y-1">
-                    <h3 className="font-bold text-slate-900 dark:text-white text-base group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors font-serif">
-                      {ind.name}
-                    </h3>
-                    <p className="text-slate-600 dark:text-slate-300 text-xs line-clamp-2">{ind.tagline}</p>
-                  </div>
-                </div>
-
-                <div className="p-4 pt-0">
-                  <span className="text-[11px] font-semibold text-blue-700 dark:text-blue-400 flex items-center gap-1 group-hover:underline">
-                    Explore Solutions <ChevronRight className="w-3 h-3" />
-                  </span>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <IndustriesShowcaseSection
+        setCurrentPage={setCurrentPage}
+        onSelectIndustry={onSelectIndustry}
+      />
 
       {/* Why Choose Us / Value Proposition */}
       <section className="py-16 bg-blue-900 text-white">

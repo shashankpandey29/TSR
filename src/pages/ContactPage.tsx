@@ -109,6 +109,9 @@ export const ContactPage: React.FC<ContactPageProps> = ({ setCurrentPage }) => {
         : null;
 
       if (!response.ok || !data?.ok) {
+        if (response.status === 404 || response.status === 405) {
+          throw new Error(fallbackErrorText);
+        }
         throw new Error(extractErrorMessage(data, fallbackErrorText));
       }
 
@@ -179,9 +182,25 @@ export const ContactPage: React.FC<ContactPageProps> = ({ setCurrentPage }) => {
           {/* Dark Navy Inquiry Form matching reference design */}
           <div className="lg:col-span-7 bg-[#09122b] border border-[#1b2749] rounded-2xl p-6 sm:p-9 shadow-2xl">
             {errorMessage && (
-              <div className="mb-6 bg-red-950/70 border border-red-800 text-red-200 p-3.5 rounded-lg text-xs flex items-center gap-2.5">
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-                <span>{errorMessage}</span>
+              <div className="mb-6 bg-red-950/70 border border-red-800 text-red-200 p-3.5 rounded-lg text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                <div className="flex items-center gap-2.5">
+                  <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+                  <span>{errorMessage}</span>
+                </div>
+                {formData.fullName.trim() && formData.message.trim() && (
+                  <a
+                    href={`mailto:${COMPANY_INFO.primaryEmail}?subject=${encodeURIComponent(
+                      `Project Inquiry from ${formData.fullName.trim()}`
+                    )}&body=${encodeURIComponent(
+                      `Name: ${formData.fullName.trim()}\nEmail: ${formData.corporateEmail.trim()}\nCompany: ${
+                        formData.organization.trim() || 'Not provided'
+                      }\nPhone: ${formData.phone.trim() || 'Not provided'}\n\nMessage:\n${formData.message.trim()}`
+                    )}`}
+                    className="inline-flex items-center justify-center px-3 py-1.5 rounded bg-red-900/80 hover:bg-red-800 text-white font-semibold shrink-0 transition-colors"
+                  >
+                    Open Email App
+                  </a>
+                )}
               </div>
             )}
 

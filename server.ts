@@ -39,10 +39,15 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+function sanitizeHeaderValue(value: string): string {
+  return value.replace(/[\r\n]+/g, ' ').trim();
+}
+
 function buildEmailBodies(subject: string, fields: Array<[string, string]>) {
+  const safeSubject = sanitizeHeaderValue(subject);
   const text = [
-    subject,
-    '='.repeat(subject.length),
+    safeSubject,
+    '='.repeat(safeSubject.length),
     '',
     ...fields.map(([label, val]) => `${label}: ${val}`),
   ].join('\n');
@@ -61,7 +66,7 @@ function buildEmailBodies(subject: string, fields: Array<[string, string]>) {
     <div style="font-family:Arial,Helvetica,sans-serif;background:#f8fafc;padding:24px;">
       <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
         <div style="background:#0f172a;color:#ffffff;padding:18px 24px;">
-          <h2 style="margin:0;font-size:18px;">${escapeHtml(subject)}</h2>
+          <h2 style="margin:0;font-size:18px;">${escapeHtml(safeSubject)}</h2>
         </div>
         <table style="width:100%;border-collapse:collapse;font-size:14px;">
           ${rowsHtml}
@@ -70,7 +75,7 @@ function buildEmailBodies(subject: string, fields: Array<[string, string]>) {
     </div>
   `;
 
-  return { text, html };
+  return { safeSubject, text, html };
 }
 
 async function persistSubmissionLocally(
@@ -199,10 +204,11 @@ async function deliverSubmission(
   }
 ): Promise<void> {
   const { subject, replyTo, fields, formSubmitPayload } = options;
-  const { text, html } = buildEmailBodies(subject, fields);
+  const safeReplyTo = sanitizeHeaderValue(replyTo);
+  const { safeSubject, text, html } = buildEmailBodies(subject, fields);
 
   // Always archive submission privately on server first
-  await persistSubmissionLocally(subject, fields);
+  await persistSubmissionLocally(safeSubject, fields);
 
   const originHeader =
     (typeof req.headers.origin === 'string' && req.headers.origin) ||
@@ -211,8 +217,8 @@ async function deliverSubmission(
 
   // Wait up to 4.5s for delivery to finish inline; if slower, keep running without timing out the HTTP request
   const deliveryPromise = sendViaTransports(originHeader, {
-    subject,
-    replyTo,
+    subject: safeSubject,
+    replyTo: safeReplyTo,
     text,
     html,
     formSubmitPayload,

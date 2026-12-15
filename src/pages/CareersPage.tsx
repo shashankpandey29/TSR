@@ -138,6 +138,9 @@ export const CareersPage: React.FC<CareersPageProps> = ({ setCurrentPage }) => {
         : null;
 
       if (!response.ok || !data?.ok) {
+        if (response.status === 404 || response.status === 405) {
+          throw new Error(fallbackError);
+        }
         throw new Error(extractCareerErrorMessage(data, fallbackError));
       }
 

@@ -2,17 +2,19 @@ import React from 'react';
 import { PageId } from '../types';
 import { COMPANY_INFO } from '../data/companyData';
 import mainLogoTsr from '../assets/images/mainlogotsr.png';
-import {
-  MapPin,
-  ArrowRight,
-} from 'lucide-react';
+import { MapPin } from 'lucide-react';
 
 interface FooterProps {
   setCurrentPage: (page: PageId) => void;
   onSelectService?: (serviceId: string) => void;
+  onSelectIndustry?: (industryId: string) => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ setCurrentPage, onSelectService }) => {
+export const Footer: React.FC<FooterProps> = ({
+  setCurrentPage,
+  onSelectService,
+  onSelectIndustry,
+}) => {
 
   const handleNavClick = (page: PageId) => {
     setCurrentPage(page);
@@ -21,38 +23,6 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentPage, onSelectService 
 
   return (
     <footer className="bg-slate-900 text-slate-300 border-t border-slate-800 font-sans">
-      {/* Corporate Call-to-Action Banner */}
-      <div className="bg-gradient-to-r from-blue-900 via-slate-900 to-blue-950 border-b border-blue-800/60 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-6">
-          <div>
-            <span className="text-xs font-semibold text-emerald-400 uppercase tracking-widest">
-              Consult With Our Experts
-            </span>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-serif mt-1">
-              Accelerate Your Enterprise Software & IT Strategy
-            </h3>
-            <p className="mt-2 text-slate-300 text-sm max-w-2xl leading-relaxed">
-              Connect with TechSR Solution software architects in Mumbai to evaluate your application requirements, system modernization, or IT infrastructure.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              onClick={() => handleNavClick('contact')}
-              className="px-6 py-3 rounded-md text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition-all shadow-md flex items-center gap-2"
-            >
-              <span>Talk to Our Experts</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => handleNavClick('services')}
-              className="px-5 py-3 rounded-md text-sm font-semibold bg-blue-800 hover:bg-blue-700 text-white border border-blue-600/50 transition-colors"
-            >
-              Explore Our Services
-            </button>
-          </div>
-        </div>
-      </div>
-
       {/* Main Footer Links */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
@@ -184,42 +154,52 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentPage, onSelectService 
             <ul className="space-y-2 text-xs">
               <li>
                 <button
-                  onClick={() => handleNavClick('industries')}
-                  className="text-slate-400 hover:text-emerald-400 transition-colors"
+                  onClick={() =>
+                    onSelectIndustry ? onSelectIndustry('banking-finance') : handleNavClick('industries')
+                  }
+                  className="text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
                 >
-                  Banking & Finance
+                  Banking &amp; Finance
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => handleNavClick('industries')}
-                  className="text-slate-400 hover:text-emerald-400 transition-colors"
+                  onClick={() =>
+                    onSelectIndustry ? onSelectIndustry('healthcare') : handleNavClick('industries')
+                  }
+                  className="text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
                 >
                   Healthcare Systems
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => handleNavClick('industries')}
-                  className="text-slate-400 hover:text-emerald-400 transition-colors"
+                  onClick={() =>
+                    onSelectIndustry ? onSelectIndustry('education') : handleNavClick('industries')
+                  }
+                  className="text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
                 >
-                  Education & LMS
+                  Education &amp; LMS
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => handleNavClick('industries')}
-                  className="text-slate-400 hover:text-emerald-400 transition-colors"
+                  onClick={() =>
+                    onSelectIndustry ? onSelectIndustry('real-estate') : handleNavClick('industries')
+                  }
+                  className="text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
                 >
-                  Real Estate & PropTech
+                  Real Estate &amp; PropTech
                 </button>
               </li>
               <li>
                 <button
-                  onClick={() => handleNavClick('industries')}
-                  className="text-slate-400 hover:text-emerald-400 transition-colors"
+                  onClick={() =>
+                    onSelectIndustry ? onSelectIndustry('retail') : handleNavClick('industries')
+                  }
+                  className="text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
                 >
-                  Retail & E-Commerce
+                  Retail &amp; E-Commerce
                 </button>
               </li>
             </ul>
