@@ -1,7 +1,6 @@
 import React from 'react';
 import { PageId } from '../types';
 import { COMPANY_INFO } from '../data/companyData';
-import mainLogoTsr from '../assets/images/mainlogotsr.png';
 import { MapPin } from 'lucide-react';
 
 interface FooterProps {
@@ -28,15 +27,12 @@ export const Footer: React.FC<FooterProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
           {/* Col 1: Brand & Overview */}
           <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-lg bg-white border border-slate-700 p-0.5 flex items-center justify-center shrink-0 overflow-hidden shadow-sm">
-                <img
-                  src={mainLogoTsr}
-                  alt="TechSR Solution Logo"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <span className="text-xl font-bold text-white font-serif">{COMPANY_INFO.name}</span>
+            <div className="inline-flex items-center bg-white rounded-lg px-3 py-1.5 border border-slate-700 shadow-sm">
+              <img
+                src="/assets/aistudio/logoofTSR_40c91212.png"
+                alt="TechSR Solution"
+                className="h-11 sm:h-12 w-auto object-contain"
+              />
             </div>
 
             <p className="text-slate-400 text-sm leading-relaxed pr-4">{COMPANY_INFO.description}</p>

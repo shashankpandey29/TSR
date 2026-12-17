@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
 import { PageId } from '../types';
-import { COMPANY_INFO } from '../data/companyData';
-import mainLogoTsr from '../assets/images/mainlogotsr.png';
 import {
   Menu,
   X,
@@ -54,18 +52,16 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Brand Logo */}
           <button
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2.5 text-left focus:outline-none group cursor-pointer"
+            className="flex items-center text-left focus:outline-none group cursor-pointer shrink-0"
+            aria-label="TechSR Solution Home"
           >
-            <div className="w-11 h-11 rounded-lg bg-white border border-slate-200 dark:border-slate-700 p-0.5 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+            <div className="bg-white rounded-lg px-2 py-0.5 border border-transparent dark:border-slate-700 flex items-center justify-center shrink-0 overflow-hidden">
               <img
-                src={mainLogoTsr}
-                alt="TechSR Solution Logo"
-                className="w-full h-full object-contain"
+                src="/assets/aistudio/logoofTSR_40c91212.png"
+                alt="TechSR Solution"
+                className="h-12 sm:h-14 w-auto object-contain"
               />
             </div>
-            <span className="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-400 transition-colors font-serif">
-              {COMPANY_INFO.name}
-            </span>
           </button>
 
           {/* Desktop Links */}
